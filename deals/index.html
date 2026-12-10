@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matériel pro d'occasion en Europe · chambres de pousse, chambres froides, machines à laver</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" defer></script>
+<style>
+:root{--ink:#222;--muted:#6a6a6a;--line:#ebebeb;--brand:#ff385c;--brand2:#e00b41;--bg:#fff;--soft:#f7f7f7;--deal:#008a05;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.43 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:inherit}
+/* ---------- en-tête ---------- */
+header{position:sticky;top:0;z-index:1000;background:#fff;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;padding:14px 40px;max-width:1880px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:8px;color:var(--brand);font-weight:800;font-size:20px;letter-spacing:-.4px;white-space:nowrap;text-decoration:none}
+.logo svg{width:32px;height:32px}
+.search{flex:1;display:flex;justify-content:center}
+.pill{display:flex;align-items:center;border:1px solid var(--line);border-radius:40px;box-shadow:0 3px 12px rgba(0,0,0,.08);padding:6px 6px 6px 8px;max-width:760px;width:100%;transition:box-shadow .2s}
+.pill:hover{box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.seg{flex:1;padding:4px 18px;border-right:1px solid var(--line);min-width:0}
+.seg:last-of-type{border-right:0}
+.seg label{display:block;font-size:12px;font-weight:700}
+.seg input,.seg select{border:0;outline:0;font:inherit;color:var(--muted);width:100%;background:transparent;padding:0;appearance:none}
+.go{width:46px;height:46px;flex:none;border-radius:50%;background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center}
+.go svg{width:16px;height:16px}
+.right{display:flex;gap:8px;align-items:center}
+.ghost{padding:10px 14px;border-radius:22px;font-weight:600;white-space:nowrap}
+.ghost:hover{background:var(--soft)}
+.ghost.on{background:var(--ink);color:#fff}
+/* ---------- catégories ---------- */
+.cats{display:flex;align-items:center;gap:28px;padding:10px 40px 0;max-width:1880px;margin:0 auto}
+.catlist{display:flex;gap:32px;overflow-x:auto;scrollbar-width:none;flex:1}
+.cat{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px;color:var(--muted);border-bottom:2px solid transparent;font-size:12px;font-weight:600;white-space:nowrap;opacity:.8}
+.cat .ic{font-size:24px;line-height:1;filter:grayscale(.3)}
+.cat:hover{color:var(--ink);border-color:#ddd;opacity:1}
+.cat.on{color:var(--ink);border-color:var(--ink);opacity:1}
+.cat.on .ic{filter:none}
+.cat small{font-weight:400;color:var(--muted)}
+.tools{display:flex;gap:10px;padding-bottom:10px}
+.btn{display:flex;align-items:center;gap:8px;border:1px solid #ddd;border-radius:12px;padding:12px 16px;font-size:12px;font-weight:600;background:#fff;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn .n{background:var(--ink);color:#fff;border-radius:10px;padding:0 7px;font-size:11px}
+.btn select{border:0;font:inherit;background:transparent;outline:0;cursor:pointer}
+/* ---------- mise en page ---------- */
+main{max-width:1880px;margin:0 auto;padding:18px 40px 120px;display:grid;grid-template-columns:1fr;gap:24px}
+main.withmap{grid-template-columns:minmax(0,1fr) minmax(0,42%);padding-right:0}
+.status{color:var(--muted);margin:0 0 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.status b{color:var(--ink)}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:3px 10px;font-size:12px}
+.chip button{font-size:14px;line-height:1;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:40px 24px}
+main.withmap .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+/* ---------- cartes ---------- */
+.card{cursor:pointer;min-width:0}
+.ph{position:relative;aspect-ratio:20/19;border-radius:var(--r);overflow:hidden;background:var(--soft)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.ph .none{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;opacity:.35}
+.ph .nav{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center;opacity:0;transition:opacity .2s, transform .2s;font-size:14px;font-weight:700}
+.ph .nav:hover{transform:translateY(-50%) scale(1.06)}
+.ph .prev{left:10px}.ph .next{right:10px}
+.card:hover .nav{opacity:1}
+.dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:5px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6)}
+.dots i.on{background:#fff}
+.heart{position:absolute;top:12px;right:12px;width:28px;height:28px}
+.heart svg{width:100%;height:100%;fill:rgba(0,0,0,.5);stroke:#fff;stroke-width:2;transition:transform .15s}
+.heart:hover svg{transform:scale(1.1)}
+.heart.on svg{fill:var(--brand)}
+.badge{position:absolute;top:12px;left:12px;background:#fff;border-radius:16px;padding:4px 10px;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;gap:4px;align-items:center;max-width:calc(100% - 60px)}
+.badge.super{color:#fff;background:var(--deal)}
+.badge.warn{background:#fff4d6}
+.meta{padding-top:12px;display:grid;gap:1px}
+.l1{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.l1 span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l1 .src{font-weight:400;font-size:13px;color:var(--muted);white-space:nowrap}
+.t{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{color:var(--muted)}
+.price{margin-top:5px;font-size:15px}
+.price b{font-weight:600}
+.price .vs{color:var(--deal);font-weight:600;font-size:13px;margin-left:6px}
+.price .q{color:var(--muted)}
+.card.hl .ph{outline:3px solid var(--ink);outline-offset:2px}
+.more{display:flex;justify-content:center;margin-top:40px}
+.more button{border:1px solid var(--ink);border-radius:8px;padding:12px 22px;font-weight:600}
+.empty{text-align:center;padding:80px 20px;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:22px;margin:0 0 6px}
+/* ---------- carte géographique ---------- */
+#mapwrap{display:none;position:sticky;top:var(--hh,160px);height:calc(100vh - var(--hh,160px))}
+main.withmap #mapwrap{display:block}
+#map{width:100%;height:100%}
+.pp{background:#fff;border-radius:16px;padding:3px 9px;font-weight:700;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;border:1px solid rgba(0,0,0,.08);transition:transform .15s}
+.pp.cl{background:var(--ink);color:#fff;min-width:34px;text-align:center;border-radius:20px;padding:6px 10px}
+.pp.deal{background:var(--deal);color:#fff}
+.pp.on,.pp:hover{background:var(--ink);color:#fff;transform:translate(-50%,-50%) scale(1.08);z-index:999}
+.leaflet-div-icon{background:none;border:0}
+.leaflet-popup-content-wrapper{border-radius:12px;padding:0;overflow:hidden}
+.leaflet-popup-content{margin:0;width:240px!important}
+.mp img{width:100%;height:150px;object-fit:cover;display:block}
+.mp div{padding:10px 12px;font-size:13px}
+.floatmap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:1001;background:#222;color:#fff;border-radius:24px;padding:14px 20px;font-weight:600;display:flex;gap:8px;align-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.floatmap:hover{transform:translateX(-50%) scale(1.04)}
+/* ---------- fenêtres ---------- */
+.modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:24px}
+.modal.open{display:flex}
+.box{background:#fff;border-radius:16px;max-width:1000px;width:100%;max-height:calc(100vh - 48px);overflow:auto;position:relative;animation:up .25s ease}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.bh{position:sticky;top:0;background:#fff;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-weight:700}
+.x{width:32px;height:32px;border-radius:50%;font-size:18px}
+.x:hover{background:var(--soft)}
+.gal{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:200px 200px;gap:8px;padding:20px 24px 0}
+.gal img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;background:var(--soft)}
+.gal img:first-child{grid-row:span 2;border-radius:12px 0 0 12px}
+.gal img:nth-child(3){border-radius:0 12px 0 0}.gal img:nth-child(5){border-radius:0 0 12px 0}
+.gal.n1{grid-template-columns:1fr;grid-template-rows:420px}.gal.n1 img{border-radius:12px;object-fit:contain;background:#111}
+.dbody{display:grid;grid-template-columns:1fr 340px;gap:40px;padding:24px}
+.dbody h2{margin:0 0 4px;font-size:24px;line-height:1.25}
+.dbody .sub{font-size:15px}
+.desc{white-space:pre-line;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);font-size:15px;color:#333}
+.facts{display:grid;gap:14px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.facts div{display:flex;gap:14px;align-items:flex-start}
+.facts .fi{font-size:22px;width:28px;text-align:center}
+.facts b{display:block}
+.side{border:1px solid #ddd;border-radius:12px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12);position:sticky;top:80px;align-self:start}
+.side .big{font-size:22px;font-weight:600}
+.side .big small{font-size:15px;font-weight:400;color:var(--muted)}
+.cta{display:block;text-align:center;margin-top:16px;background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;border-radius:8px;padding:14px;font-weight:600;font-size:16px;text-decoration:none}
+.cta2{display:block;text-align:center;margin-top:10px;border:1px solid var(--ink);border-radius:8px;padding:11px;font-weight:600;text-decoration:none;width:100%}
+.gauge{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.bar{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#008a05,#9ad19b 45%,#eee 55%,#f3b0b0);margin:10px 0 4px}
+.bar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.bar u{position:absolute;top:-2px;left:50%;width:2px;height:12px;background:#999}
+.fl{padding:8px 24px 24px}
+.fl h4{font-size:18px;margin:24px 0 12px}
+.fl .row{display:flex;flex-wrap:wrap;gap:10px}
+.opt{border:1px solid #ddd;border-radius:24px;padding:10px 16px}
+.opt.on{border-color:var(--ink);background:var(--soft);box-shadow:inset 0 0 0 1px var(--ink)}
+.range{display:flex;gap:14px;align-items:center}
+.range label{flex:1;border:1px solid #bbb;border-radius:8px;padding:8px 12px;font-size:12px;color:var(--muted)}
+.range input{display:block;border:0;outline:0;font:inherit;font-size:16px;color:var(--ink);width:100%}
+.fb{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:14px 24px}
+.fb .clear{text-decoration:underline;font-weight:600}
+.fb .apply{background:var(--ink);color:#fff;border-radius:8px;padding:14px 24px;font-weight:600}
+.elsewhere{max-width:1880px;margin:0 auto;padding:30px 40px 60px;border-top:1px solid var(--line);background:var(--soft)}
+.elsewhere h3{margin:0 0 4px}
+.elsewhere p{color:var(--muted);margin:0 0 14px}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.links a{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;display:flex;gap:10px;align-items:center}
+.links a:hover{border-color:var(--ink)}
+.links small{display:block;color:var(--muted)}
+.srcs{margin-top:18px;font-size:12px;color:var(--muted)}
+@media (max-width:1100px){.seg.opt2{display:none}main.withmap{grid-template-columns:1fr;padding-right:40px}#mapwrap{position:relative;top:0;height:60vh;order:-1}}
+@media (max-width:760px){
+  .top{padding:12px 16px;flex-wrap:wrap}.logo span{display:none}.right{display:none}
+  .seg{padding:2px 10px}.seg.opt1{display:none}.cats{padding:6px 16px 0;gap:12px}
+  .tools .btn span.lbl{display:none}main{padding:14px 16px 120px}main.withmap{padding-right:16px}
+  .dbody{grid-template-columns:1fr}.side{position:static}.gal{grid-template-columns:1fr;grid-template-rows:280px;padding:12px}
+  .gal img:not(:first-child){display:none}.gal img:first-child{border-radius:12px;grid-row:auto}
+  .elsewhere{padding:24px 16px}
+}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="top">
+    <a class="logo" href="#" onclick="resetAll();return false">
+      <svg viewBox="0 0 32 32" fill="currentColor"><path d="M16 2 3 9v14l13 7 13-7V9L16 2zm0 3.3 9.6 5.2L16 15.7 6.4 10.5 16 5.3zM5 12.3l10 5.4v9.6L5 21.9v-9.6zm12 15V17.7l10-5.4v9.6l-10 5.4z"/></svg>
+      <span>Matos Pro Europe</span>
+    </a>
+    <div class="search">
+      <form class="pill" onsubmit="event.preventDefault();applySearch()">
+        <div class="seg"><label for="q">Quoi</label><input id="q" placeholder="Marque, modèle, taille… (Bongard, Miele, 20 kg)"></div>
+        <div class="seg opt1"><label for="country">Où</label><select id="country"><option value="">Toute l'Europe</option></select></div>
+        <div class="seg opt2"><label for="pmax">Budget max</label><input id="pmax" inputmode="numeric" placeholder="Sans limite"></div>
+        <button class="go" aria-label="Rechercher"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4"><circle cx="13" cy="13" r="10"/><path d="m21 21 9 9"/></svg></button>
+      </form>
+    </div>
+    <div class="right">
+      <button class="ghost" id="favbtn" onclick="toggleFav()">♡ Favoris <span id="favn"></span></button>
+    </div>
+  </div>
+  <div class="cats">
+    <div class="catlist" id="cats"></div>
+    <div class="tools">
+      <button class="btn" onclick="openFilters()"><svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M7 16H3m26 0H15M29 6H11M7 6H3m26 20h-4M21 26H3"/><circle cx="9" cy="6" r="3"/><circle cx="11" cy="16" r="3"/><circle cx="23" cy="26" r="3"/></svg><span class="lbl">Filtres</span> <span class="n" id="fn" hidden></span></button>
+      <label class="btn"><span class="lbl">Trier :</span><select id="sort">
+        <option value="deal">Meilleurs deals</option><option value="new">Plus récentes</option>
+        <option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option><option value="near">Près de moi</option>
+      </select></label>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section>
+    <div class="status" id="status">Chargement des annonces…</div>
+    <div class="grid" id="grid"></div>
+    <div class="more" id="more" hidden><button onclick="page++;render(false)">Afficher plus d'annonces</button></div>
+  </section>
+  <aside id="mapwrap"><div id="map"></div></aside>
+</main>
+<button class="floatmap" id="maptoggle" onclick="toggleMap()">Afficher la carte <svg width="16" height="16" viewBox="0 0 32 32" fill="currentColor"><path d="M31.2 4.3 21 7.8 11 4 .8 7.6v20.1L11 24.2l10 3.8 10.2-3.6V4.3zM13 7.2l6 2.3v15.3l-6-2.3V7.2zM2.8 9 11 6.1v15.4l-8.2 2.9V9zm26.4 14.1L21 26V10.5l8.2-2.9v15.5z"/></svg></button>
+
+<section class="elsewhere">
+  <h3>Chercher aussi sur…</h3>
+  <p>Ces sites bloquent la collecte automatique : un clic ouvre directement leur recherche, avec les bons mots-clés dans la langue du pays.</p>
+  <div class="links" id="links"></div>
+  <div class="srcs" id="srcs"></div>
+</section>
+
+<div class="modal" id="detail" onclick="if(event.target===this)closeM('detail')"><div class="box" id="dbox"></div></div>
+<div class="modal" id="filters" onclick="if(event.target===this)closeM('filters')"><div class="box" style="max-width:680px">
+  <div class="bh"><button class="x" onclick="closeM('filters')">✕</button>Filtres<span style="width:32px"></span></div>
+  <div class="fl" id="fl"></div>
+  <div class="fb"><button class="clear" onclick="clearFilters()">Tout effacer</button><button class="apply" id="applyF" onclick="closeM('filters');render()">Afficher les annonces</button></div>
+</div></div>
+
+<script>
+const COUNTRIES = { de: ['Allemagne', '🇩🇪'], nl: ['Pays-Bas', '🇳🇱'], be: ['Belgique', '🇧🇪'], at: ['Autriche', '🇦🇹'], pl: ['Pologne', '🇵🇱'], pt: ['Portugal', '🇵🇹'], ro: ['Roumanie', '🇷🇴'], bg: ['Bulgarie', '🇧🇬'], fr: ['France', '🇫🇷'] };
+// recherches directes sur les sites non collectés
+const ELSEWHERE = [
+  ['leboncoin', 'fr', { pousse: 'chambre de pousse', froid: 'chambre froide', laver: 'machine à laver professionnelle' }, (q) => `https://www.leboncoin.fr/recherche?text=${q}`],
+  ['Agorastore (ventes publiques)', 'fr', { pousse: 'chambre de pousse', froid: 'chambre froide', laver: 'lave-linge professionnel' }, (q) => `https://www.agorastore.fr/recherche?keyword=${q}`],
+  ['Interenchères', 'fr', { pousse: 'chambre de pousse', froid: 'chambre froide', laver: 'lave linge industriel' }, (q) => `https://www.interencheres.com/recherche/?keyword=${q}`],
+  ['Subito', 'it', { pousse: 'cella di lievitazione', froid: 'cella frigorifera', laver: 'lavatrice industriale' }, (q) => `https://www.subito.it/annunci-italia/vendita/usato/?q=${q}`],
+  ['Wallapop', 'es', { pousse: 'fermentadora panaderia', froid: 'camara frigorifica', laver: 'lavadora industrial' }, (q) => `https://es.wallapop.com/app/search?keywords=${q}`],
+  ['Milanuncios', 'es', { pousse: 'fermentadora', froid: 'camara frigorifica', laver: 'lavadora industrial' }, (q) => `https://www.milanuncios.com/anuncios/?s=${q}`],
+  ['Willhaben', 'at', { pousse: 'gärschrank', froid: 'kühlzelle', laver: 'industriewaschmaschine' }, (q) => `https://www.willhaben.at/iad/kaufen-und-verkaufen/marktplatz?keyword=${q}`],
+  ['Anibis', 'ch', { pousse: 'chambre de pousse', froid: 'chambre froide', laver: 'machine à laver industrielle' }, (q) => `https://www.anibis.ch/fr/q/${q}`],
+  ['Ricardo', 'ch', { pousse: 'gärschrank', froid: 'kühlzelle', laver: 'industriewaschmaschine' }, (q) => `https://www.ricardo.ch/fr/s/${q}`],
+  ['eBay Allemagne', 'de', { pousse: 'gärschrank', froid: 'kühlzelle', laver: 'industriewaschmaschine' }, (q) => `https://www.ebay.de/sch/i.html?_nkw=${q}`],
+  ['Troostwijk (enchères)', 'eu', { pousse: 'proofer', froid: 'cold room', laver: 'industrial washing machine' }, (q) => `https://www.troostwijkauctions.com/fr/search?q=${q}`],
+  ['Surplex (enchères)', 'eu', { pousse: 'gärschrank', froid: 'kühlzelle', laver: 'waschmaschine' }, (q) => `https://www.surplex.com/fr/s/?q=${q}`],
+];
+const FLAG = { fr: '🇫🇷', it: '🇮🇹', es: '🇪🇸', at: '🇦🇹', ch: '🇨🇭', de: '🇩🇪', eu: '🇪🇺' };
+
+let DATA = null, page = 1, mapOn = false, map = null, layer = null, markers = {}, me = null;
+const PER = 48;
+const S = { cat: '', q: '', country: '', pmin: '', pmax: '', seller: '', cond: '', dealOnly: false, photos: false, sources: new Set(), favOnly: false };
+const fav = new Set(JSON.parse(localStorage.getItem('matos-fav') || '[]'));
+const $ = (id) => document.getElementById(id);
+const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = (n) => n == null ? '' : Math.round(n).toLocaleString('fr-FR').replace(/ /g, ' ') + ' €';
+const norm = (s = '') => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function ago(iso) {
+  if (!iso) return '';
+  const d = (Date.now() - new Date(iso)) / 864e5;
+  if (d < 1 / 24) return 'à l’instant'; if (d < 1) return `il y a ${Math.round(d * 24)} h`;
+  if (d < 2) return 'hier'; if (d < 31) return `il y a ${Math.round(d)} j`;
+  return `il y a ${Math.round(d / 30)} mois`;
+}
+const catOf = (id) => DATA.categories.find((c) => c.id === id) || {};
+const where = (it) => [it.city, COUNTRIES[it.country]?.[0]].filter(Boolean).join(', ');
+function dist(it) {
+  if (!me || !it.lat) return null;
+  const R = 6371, r = Math.PI / 180, dLa = (it.lat - me[0]) * r, dLo = (it.lon - me[1]) * r;
+  const a = Math.sin(dLa / 2) ** 2 + Math.cos(me[0] * r) * Math.cos(it.lat * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function badge(it) {
+  if (it.broken) return `<span class="badge warn">🔧 Pour pièces / défaut</span>`;
+  if (it.deal === 'super') return `<span class="badge super">🔥 Super affaire</span>`;
+  if (it.deal === 'good') return `<span class="badge">👍 Bonne affaire</span>`;
+  if (it.deal === 'check') return `<span class="badge warn">⚠️ Prix à vérifier</span>`;
+  if (Date.now() - new Date(it.firstSeen) < 2 * 864e5) return `<span class="badge">✨ Nouveau</span>`;
+  if (it.pro) return `<span class="badge">🏪 Revendeur</span>`;
+  return '';
+}
+function priceHtml(it) {
+  if (!it.priceEUR) return `<span class="q">${esc(it.priceText || 'Prix sur demande')}</span>`;
+  const orig = it.currency !== 'EUR' && it.priceNum ? ` <span class="q">(${Math.round(it.priceNum).toLocaleString('fr-FR')} ${it.currency})</span>` : '';
+  const vs = it.ratio && it.ratio < 1 && it.deal !== 'check' ? `<span class="vs">−${Math.round((1 - it.ratio) * 100)} % vs médiane</span>` : '';
+  return `<b>${eur(it.priceEUR)}</b>${it.priceText === 'à négocier' ? ' <span class="q">à négocier</span>' : ''}${orig}${vs}`;
+}
+
+// ---------- filtrage ----------
+function filtered() {
+  const words = norm(S.q).split(/\s+/).filter(Boolean);
+  const pmin = +S.pmin || 0, pmax = +S.pmax || Infinity;
+  let L = DATA.items.filter((it) => {
+    if (S.favOnly && !fav.has(it.key)) return false;
+    if (S.cat && it.cat !== S.cat) return false;
+    if (S.country && it.country !== S.country) return false;
+    if (S.seller === 'pro' && !it.pro) return false;
+    if (S.seller === 'part' && it.pro) return false;
+    if (S.cond === 'used' && it.cond === 'new') return false;
+    if (S.cond === 'new' && it.cond !== 'new') return false;
+    if (S.dealOnly && !(it.deal === 'super' || it.deal === 'good')) return false;
+    if (S.photos && !it.photos.length) return false;
+    if (S.sources.size && !S.sources.has(it.source)) return false;
+    if ((pmin || pmax < Infinity) && (!it.priceEUR || it.priceEUR < pmin || it.priceEUR > pmax)) return false;
+    if (words.length) { const h = norm(`${it.title} ${it.desc} ${it.city} ${it.seller || ''}`); if (!words.every((w) => h.includes(w))) return false; }
+    return true;
+  });
+  const sort = $('sort').value;
+  const dealKey = (it) => (it.deal === 'check' || it.broken || !it.ratio ? 9 : it.ratio) + (it.photos.length ? 0 : 0.3);
+  if (sort === 'deal') L.sort((a, b) => dealKey(a) - dealKey(b) || (b.firstSeen || '').localeCompare(a.firstSeen || ''));
+  else if (sort === 'new') L.sort((a, b) => (b.published || b.firstSeen || '').localeCompare(a.published || a.firstSeen || ''));
+  else if (sort === 'asc') L.sort((a, b) => (a.priceEUR ?? 1e12) - (b.priceEUR ?? 1e12));
+  else if (sort === 'desc') L.sort((a, b) => (b.priceEUR ?? -1) - (a.priceEUR ?? -1));
+  else if (sort === 'near') L.sort((a, b) => (dist(a) ?? 1e9) - (dist(b) ?? 1e9));
+  return L;
+}
+
+// ---------- rendu ----------
+function card(it) {
+  const ph = it.photos;
+  const d = dist(it);
+  return `<article class="card" data-k="${esc(it.key)}" onmouseenter="hl('${esc(it.key)}',1)" onmouseleave="hl('${esc(it.key)}',0)" onclick="openDetail('${esc(it.key)}')">
+    <div class="ph" data-i="0">
+      ${ph.length ? `<img loading="lazy" src="${esc(ph[0])}" alt="" onerror="this.style.opacity=0">` : `<div class="none">${catOf(it.cat).icon || '📦'}</div>`}
+      ${ph.length > 1 ? `<button class="nav prev" onclick="slide(event,this,-1)">‹</button><button class="nav next" onclick="slide(event,this,1)">›</button>
+      <div class="dots">${ph.slice(0, 5).map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+      ${badge(it)}
+      <button class="heart ${fav.has(it.key) ? 'on' : ''}" onclick="heart(event,'${esc(it.key)}',this)" aria-label="Enregistrer"><svg viewBox="0 0 32 32"><path d="M16 28c7-4.7 14-10 14-17a7 7 0 0 0-14-2 7 7 0 0 0-14 2c0 7 7 12.3 14 17z"/></svg></button>
+    </div>
+    <div class="meta">
+      <div class="l1"><span>${esc(where(it)) || 'Lieu non précisé'}</span><span class="src">${COUNTRIES[it.country]?.[1] || ''} ${esc(it.sourceName)}</span></div>
+      <div class="t">${esc(it.title)}</div>
+      <div class="sub">${it.pro ? 'Revendeur pro' : 'Particulier'}${it.cond === 'new' ? ' · Neuf' : ''}${d != null ? ` · ${Math.round(d)} km` : ''} · ${ago(it.published || it.firstSeen)}</div>
+      <div class="price">${priceHtml(it)}</div>
+    </div></article>`;
+}
+let LIST = [];
+function render(reset = true) {
+  if (reset) page = 1;
+  LIST = filtered();
+  const shown = LIST.slice(0, page * PER);
+  $('grid').innerHTML = shown.length ? shown.map(card).join('') : `<div class="empty" style="grid-column:1/-1"><h3>Aucune annonce</h3>Essayez d'élargir la recherche ou d'enlever des filtres.<br><br><button class="cta2" style="width:auto;display:inline-block;padding:10px 18px" onclick="clearFilters();render()">Effacer les filtres</button></div>`;
+  $('more').hidden = shown.length >= LIST.length;
+  // ligne d'état + filtres actifs
+  const chips = [];
+  if (S.q) chips.push(['« ' + S.q + ' »', () => { S.q = ''; $('q').value = ''; }]);
+  if (S.country) chips.push([COUNTRIES[S.country][1] + ' ' + COUNTRIES[S.country][0], () => { S.country = ''; $('country').value = ''; }]);
+  if (S.pmin || S.pmax) chips.push([`${S.pmin ? eur(+S.pmin) : '0 €'} – ${S.pmax ? eur(+S.pmax) : '∞'}`, () => { S.pmin = S.pmax = ''; $('pmax').value = ''; }]);
+  if (S.seller) chips.push([S.seller === 'pro' ? 'Revendeurs pro' : 'Particuliers', () => (S.seller = '')]);
+  if (S.cond) chips.push([S.cond === 'new' ? 'Neuf' : 'Occasion', () => (S.cond = '')]);
+  if (S.dealOnly) chips.push(['Bonnes affaires', () => (S.dealOnly = false)]);
+  if (S.photos) chips.push(['Avec photos', () => (S.photos = false)]);
+  if (S.sources.size) chips.push([[...S.sources].map((s) => DATA.sources.find((x) => x.id === s)?.name).join(', '), () => S.sources.clear()]);
+  if (S.favOnly) chips.push(['♥ Favoris', () => { S.favOnly = false; $('favbtn').classList.remove('on'); }]);
+  window._chips = chips;
+  const cat = S.cat ? catOf(S.cat) : null;
+  $('status').innerHTML = `<span><b>${LIST.length.toLocaleString('fr-FR')}</b> annonce${LIST.length > 1 ? 's' : ''}${cat ? ` · ${cat.icon} ${esc(cat.label)}` : ''}${cat?.median ? ` · prix médian <b>${eur(cat.median)}</b>` : ''}</span>`
+    + chips.map((c, i) => `<span class="chip">${esc(c[0])}<button onclick="_chips[${i}][1]();render()">✕</button></span>`).join('')
+    + `<span style="margin-left:auto">Mis à jour ${ago(DATA.generated)}</span>`;
+  const nf = chips.length - (S.q ? 1 : 0) - (S.favOnly ? 1 : 0);
+  $('fn').hidden = !nf; $('fn').textContent = nf;
+  $('favn').textContent = fav.size ? `(${fav.size})` : '';
+  renderLinks();
+  if (mapOn) drawMap();
+}
+function slide(e, btn, dir) {
+  e.stopPropagation();
+  const ph = btn.parentElement, it = DATA.byKey[ph.parentElement.dataset.k];
+  let i = (+ph.dataset.i + dir + it.photos.length) % it.photos.length;
+  ph.dataset.i = i;
+  const img = ph.querySelector('img'); img.style.opacity = 1; img.src = it.photos[i];
+  const dots = ph.querySelectorAll('.dots i'), n = dots.length;
+  dots.forEach((d, j) => d.classList.toggle('on', j === Math.min(i, n - 1)));
+}
+function heart(e, k, el) {
+  e.stopPropagation();
+  fav.has(k) ? fav.delete(k) : fav.add(k);
+  localStorage.setItem('matos-fav', JSON.stringify([...fav]));
+  if (el) el.classList.toggle('on', fav.has(k));
+  document.querySelectorAll(`.dheart`).forEach((b) => (b.textContent = fav.has(k) ? '♥ Enregistrée' : '♡ Enregistrer'));
+  $('favn').textContent = fav.size ? `(${fav.size})` : '';
+}
+function toggleFav() { S.favOnly = !S.favOnly; $('favbtn').classList.toggle('on', S.favOnly); render(); }
+
+// ---------- catégories ----------
+function renderCats() {
+  const all = [{ id: '', label: 'Tout', icon: '🌍', count: DATA.items.length }, ...DATA.categories];
+  $('cats').innerHTML = all.map((c) => `<button class="cat ${S.cat === c.id ? 'on' : ''}" onclick="S.cat='${c.id}';renderCats();render()"><span class="ic">${c.icon}</span>${esc(c.label)} <small>${c.count}</small></button>`).join('');
+}
+
+// ---------- détail ----------
+function openDetail(k) {
+  const it = DATA.byKey[k], c = catOf(it.cat), ph = it.photos.slice(0, 5);
+  const tr = `https://translate.google.com/translate?sl=auto&tl=fr&u=${encodeURIComponent(it.url)}`;
+  const pos = it.ratio ? Math.max(2, Math.min(98, it.ratio * 50)) : null;
+  const d = dist(it);
+  $('dbox').innerHTML = `
+    <div class="bh"><button class="x" onclick="closeM('detail')">✕</button><span style="font-weight:600">${c.icon} ${esc(c.label)}</span>
+      <button class="ghost dheart" onclick="heart(event,'${esc(k)}')">${fav.has(k) ? '♥ Enregistrée' : '♡ Enregistrer'}</button></div>
+    ${ph.length ? `<div class="gal ${ph.length < 5 ? 'n1' : ''}">${(ph.length < 5 ? ph.slice(0, 1) : ph).map((p, i) => `<img src="${esc(p)}" alt="" onclick="window.open('${esc(p)}')">`).join('')}</div>` : ''}
+    <div class="dbody">
+      <div>
+        <h2>${esc(it.title)}</h2>
+        <div class="sub">${COUNTRIES[it.country]?.[1] || ''} ${esc(where(it))}${d != null ? ` · à ${Math.round(d)} km de vous` : ''}</div>
+        ${ph.length > 1 && ph.length < 5 ? `<div style="display:flex;gap:8px;margin-top:14px;overflow-x:auto">${it.photos.slice(1).map((p) => `<img src="${esc(p)}" style="height:110px;border-radius:8px;cursor:zoom-in" onclick="window.open('${esc(p)}')">`).join('')}</div>` : ''}
+        <div class="facts">
+          <div><span class="fi">${it.pro ? '🏪' : '👤'}</span><span><b>${it.pro ? 'Revendeur professionnel' : 'Vendeur particulier'}</b>${esc(it.seller || '')}</span></div>
+          <div><span class="fi">${it.cond === 'new' ? '✨' : '♻️'}</span><span><b>${it.cond === 'new' ? 'Neuf' : it.cond === 'used' ? 'Occasion' : 'État non précisé'}</b>${it.broken ? 'L’annonce mentionne un défaut ou une vente pour pièces' : 'Vérifiez l’état et faites tester l’appareil avant l’achat'}</span></div>
+          <div><span class="fi">🗓️</span><span><b>Publiée ${ago(it.published || it.firstSeen)}</b>Repérée par l’outil ${ago(it.firstSeen)} sur ${esc(it.sourceName)}</span></div>
+        </div>
+        ${it.desc ? `<div class="desc">${esc(it.desc)}</div>` : ''}
+        <p class="sub" style="margin-top:14px;font-size:13px">Annonce dans la langue d’origine. <a href="${tr}" target="_blank" rel="noopener">Lire la traduction en français</a></p>
+      </div>
+      <div class="side">
+        <div class="big">${it.priceEUR ? eur(it.priceEUR) : esc(it.priceText || 'Prix sur demande')} ${it.priceEUR && it.priceText === 'à négocier' ? '<small>à négocier</small>' : ''}</div>
+        ${it.currency !== 'EUR' && it.priceNum ? `<div class="sub">Prix affiché : ${Math.round(it.priceNum).toLocaleString('fr-FR')} ${it.currency} (taux BCE)</div>` : ''}
+        <a class="cta" href="${esc(it.url)}" target="_blank" rel="noopener">Voir l’annonce et contacter le vendeur</a>
+        <a class="cta2" href="${tr}" target="_blank" rel="noopener">Ouvrir traduite en français</a>
+        ${pos != null && c.median ? `<div class="gauge"><b style="color:var(--ink)">${it.deal === 'super' ? '🔥 Super affaire' : it.deal === 'good' ? '👍 Bonne affaire' : it.deal === 'check' ? '⚠️ Prix anormalement bas : à vérifier' : it.ratio < 1.1 ? 'Prix dans la moyenne' : 'Au-dessus de la médiane'}</b>
+          <div class="bar"><u></u><i style="left:${pos}%"></i></div>
+          ${eur(it.priceEUR)} contre ${eur(c.median)} de prix médian pour les ${esc(c.label.toLowerCase())} d’occasion (${c.count} annonces). Les tailles et puissances varient beaucoup : comparez à modèle équivalent.</div>` : ''}
+        <p class="sub" style="font-size:12px;margin:14px 0 0">L’achat se fait directement auprès du vendeur, sur ${esc(it.sourceName)}. Ne payez jamais d’acompte sans avoir vu le matériel ou sans garantie.</p>
+      </div>
+    </div>`;
+  $('detail').classList.add('open'); $('dbox').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+  history.replaceState(null, '', '#' + encodeURIComponent(k));
+}
+function closeM(id) { $(id).classList.remove('open'); document.body.style.overflow = ''; if (id === 'detail') history.replaceState(null, '', location.pathname + location.search); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeM('detail'); closeM('filters'); } });
+
+// ---------- filtres ----------
+function openFilters() {
+  const o = (key, val, label) => `<button class="opt ${S[key] === val ? 'on' : ''}" onclick="S['${key}']=${JSON.stringify(val).replace(/"/g, '&quot;')};openFilters()">${label}</button>`;
+  const cnt = (fn) => DATA.items.filter(fn).length;
+  $('fl').innerHTML = `
+    <h4>Fourchette de prix</h4>
+    <div class="range"><label>Minimum<input id="fmin" inputmode="numeric" value="${esc(S.pmin)}" placeholder="0 €" oninput="S.pmin=this.value.replace(/\\D/g,'')"></label>–
+      <label>Maximum<input id="fmax" inputmode="numeric" value="${esc(S.pmax)}" placeholder="Sans limite" oninput="S.pmax=this.value.replace(/\\D/g,'');$('pmax').value=S.pmax"></label></div>
+    <h4>Type de vendeur</h4><div class="row">${o('seller', '', 'Tous')}${o('seller', 'pro', `🏪 Revendeurs pro (${cnt((i) => i.pro)})`)}${o('seller', 'part', `👤 Particuliers (${cnt((i) => !i.pro)})`)}</div>
+    <h4>État</h4><div class="row">${o('cond', '', 'Tous')}${o('cond', 'used', '♻️ Occasion')}${o('cond', 'new', '✨ Neuf')}</div>
+    <h4>Options</h4><div class="row">
+      <button class="opt ${S.dealOnly ? 'on' : ''}" onclick="S.dealOnly=!S.dealOnly;openFilters()">🔥 Bonnes affaires uniquement (${cnt((i) => i.deal === 'super' || i.deal === 'good')})</button>
+      <button class="opt ${S.photos ? 'on' : ''}" onclick="S.photos=!S.photos;openFilters()">📷 Avec photos</button></div>
+    <h4>Sites</h4><div class="row">${DATA.sources.map((s) => `<button class="opt ${S.sources.has(s.id) ? 'on' : ''}" onclick="S.sources.has('${s.id}')?S.sources.delete('${s.id}'):S.sources.add('${s.id}');openFilters()">${COUNTRIES[s.country]?.[1] || ''} ${esc(s.name)} (${s.count})</button>`).join('')}</div>`;
+  $('filters').classList.add('open'); document.body.style.overflow = 'hidden';
+  $('applyF').textContent = `Afficher ${filtered().length.toLocaleString('fr-FR')} annonces`;
+}
+function clearFilters() { Object.assign(S, { q: '', country: '', pmin: '', pmax: '', seller: '', cond: '', dealOnly: false, photos: false, favOnly: false }); S.sources.clear(); $('q').value = ''; $('country').value = ''; $('pmax').value = ''; $('favbtn').classList.remove('on'); if ($('filters').classList.contains('open')) openFilters(); }
+function resetAll() { clearFilters(); S.cat = ''; renderCats(); render(); scrollTo(0, 0); }
+function applySearch() { S.q = $('q').value.trim(); S.country = $('country').value; S.pmax = $('pmax').value.replace(/\D/g, ''); render(); }
+
+// ---------- carte ----------
+function toggleMap() {
+  mapOn = !mapOn;
+  $('main').classList.toggle('withmap', mapOn);
+  $('maptoggle').firstChild.textContent = mapOn ? 'Masquer la carte ' : 'Afficher la carte ';
+  if (mapOn) {
+    if (!map) {
+      map = L.map('map', { zoomControl: true, scrollWheelZoom: true }).setView([50, 10], 5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(map);
+      layer = (L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 50,
+        iconCreateFunction: (c) => L.divIcon({ className: '', html: `<span class="pp cl">${c.getChildCount()}</span>`, iconSize: [0, 0] }) }) : L.layerGroup()).addTo(map);
+    }
+    setTimeout(() => { map.invalidateSize(); drawMap(true); }, 50);
+  }
+}
+function drawMap(fit) {
+  if (!map) return;
+  layer.clearLayers(); markers = {};
+  const pts = LIST.filter((i) => i.lat).slice(0, 2000);
+  for (const it of pts) {
+    const label = it.priceEUR ? (it.priceEUR >= 10000 ? Math.round(it.priceEUR / 1000) + ' k€' : eur(it.priceEUR)) : catOf(it.cat).icon;
+    const m = L.marker([it.lat, it.lon], { icon: L.divIcon({ className: '', html: `<span class="pp ${it.deal === 'super' || it.deal === 'good' ? 'deal' : ''}">${label}</span>`, iconSize: [0, 0] }) });
+    m.bindPopup(`<div class="mp" onclick="openDetail('${esc(it.key)}')" style="cursor:pointer">${it.photos[0] ? `<img src="${esc(it.photos[0])}">` : ''}<div><b>${esc(where(it))}</b><br>${esc(it.title.slice(0, 80))}<br><b>${it.priceEUR ? eur(it.priceEUR) : esc(it.priceText || 'Prix sur demande')}</b></div></div>`, { closeButton: false });
+    m.addTo(layer); markers[it.key] = m;
+  }
+  if (fit && pts.length) map.fitBounds(L.latLngBounds(pts.map((i) => [i.lat, i.lon])), { padding: [30, 30], maxZoom: 9 });
+}
+function hl(k, on) {
+  const m = markers[k];
+  if (m && m.getElement()) { const el = m.getElement()?.querySelector('.pp'); el?.classList.toggle('on', !!on); m.setZIndexOffset(on ? 1000 : 0); }
+}
+
+// ---------- liens externes ----------
+function renderLinks() {
+  const cat = S.cat || 'froid';
+  const extra = S.q ? ' ' + S.q : '';
+  $('links').innerHTML = ELSEWHERE.map(([name, cc, terms, url]) => {
+    const q = encodeURIComponent(terms[cat] + extra);
+    return `<a href="${url(q)}" target="_blank" rel="noopener"><span style="font-size:22px">${FLAG[cc]}</span><span><b>${esc(name)}</b><small>« ${esc(terms[cat] + extra)} »</small></span></a>`;
+  }).join('');
+  $('srcs').innerHTML = 'Sites collectés automatiquement : ' + DATA.sources.map((s) => `${COUNTRIES[s.country]?.[1] || ''} ${esc(s.name)} ${s.ok ? `(${s.count})` : s.stale ? '(données précédentes)' : '(indisponible)'}`).join(' · ')
+    + `. Prix convertis en euros au taux BCE du ${DATA.fx?.date || '—'}. « Bonne affaire » = prix ≤ 75 % de la médiane de la catégorie, « super affaire » ≤ 50 %.`;
+}
+
+// ---------- démarrage ----------
+$('sort').addEventListener('change', () => {
+  if ($('sort').value === 'near' && !me) {
+    navigator.geolocation?.getCurrentPosition((p) => { me = [p.coords.latitude, p.coords.longitude]; render(); }, () => { alert('Position indisponible : autorisez la géolocalisation.'); $('sort').value = 'deal'; render(); });
+    return;
+  }
+  render();
+});
+$('country').addEventListener('change', applySearch);
+new ResizeObserver(() => document.documentElement.style.setProperty('--hh', $('hdr').offsetHeight + 'px')).observe($('hdr'));
+fetch('data.json').then((r) => r.json()).then((d) => {
+  DATA = d; DATA.byKey = Object.fromEntries(d.items.map((i) => [i.key, i]));
+  const present = [...new Set(d.items.map((i) => i.country))];
+  $('country').innerHTML += present.sort((a, b) => COUNTRIES[a][0].localeCompare(COUNTRIES[b][0])).map((c) => `<option value="${c}">${COUNTRIES[c][1]} ${COUNTRIES[c][0]} (${d.items.filter((i) => i.country === c).length})</option>`).join('');
+  renderCats(); render();
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h && DATA.byKey[h]) openDetail(h);
+}).catch((e) => { $('status').textContent = 'Impossible de charger les annonces : ' + e.message; });
+</script>
+</body>
+</html>
